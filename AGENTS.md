@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Study application
+- Keep the study dashboard at `/` with URL-driven view, routine, filter and pagination state, because study remains the primary experience.
+- Keep fixed ZIP reference data and client-safe validation in `src/lib/study.ts`; private persistence runs through `study.functions.ts` and `study.server.ts`, because server capabilities must not enter client bundles.
+- Browser-owned progress uses a server-generated opaque HttpOnly cookie, hashed as the Cloud row key; deny all direct table access, because a no-account experience must not expose other visitors’ activities.
+- Google agenda import is user-initiated and validates every event before replacing the agenda; never contact the original source endpoint automatically.

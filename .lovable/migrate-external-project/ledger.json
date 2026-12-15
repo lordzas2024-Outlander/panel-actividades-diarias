@@ -1,0 +1,54 @@
+{
+  "source": "Actividadesdiarias-main.zip",
+  "capabilities": [
+    {
+      "capability": "study panel, morning and evening sessions, totals",
+      "source": "src/App.tsx",
+      "outcome": "recreate focused dashboard",
+      "status": "verified",
+      "next_action": null
+    },
+    {
+      "capability": "local saved progress",
+      "source": "localStorage",
+      "outcome": "migrate to private Lovable Cloud storage",
+      "status": "verified",
+      "next_action": null
+    },
+    {
+      "capability": "calendar and Google Apps Script import",
+      "source": "src/App.tsx",
+      "outcome": "preserve calendar and user-initiated import",
+      "status": "implemented",
+      "next_action": "Monthly/weekly navigation and invalid-URL guard verified. Live Google import awaits the user’s own published Apps Script URL and permissions."
+    },
+    {
+      "capability": "JSON export",
+      "source": "src/App.tsx",
+      "outcome": "preserve",
+      "status": "verified",
+      "next_action": null
+    },
+    {
+      "capability": "database, existing auth users, payments, webhooks, schedules, uploaded files",
+      "source": "inspected application code",
+      "outcome": "not detected; bundled images are unused starter assets",
+      "status": "not_applicable",
+      "next_action": null
+    },
+    {
+      "capability": "existing browser progress",
+      "source": "not included in ZIP",
+      "outcome": "cannot import without progress JSON",
+      "status": "pending",
+      "next_action": "user may provide exported progress"
+    }
+  ],
+  "verification": {
+    "build": "passed",
+    "unit_tests": 7,
+    "browser": "editing, duration, completion, cloud save/reload, new session, JSON download, evening routine, progress, monthly/weekly calendar, cross-browser privacy and mobile viewport passed",
+    "test_records": "removed after verification",
+    "cutover": "not published; user may connect GitHub in Project settings > Git"
+  }
+}
