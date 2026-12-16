@@ -2,7 +2,10 @@ import { z } from 'zod';
 import original from '@/data/datos-estudio.json';
 export const sessionSchema = z.object({ id: z.string().min(1).max(100), fecha: z.iso.date(), dia: z.string().max(20), actividad: z.string().max(500), minutos: z.number().int().min(0).max(120), completado: z.boolean() });
 export const eventSchema = z.object({ date: z.iso.date(), title: z.string().max(500), month: z.string().max(30).optional(), day: z.string().max(30).optional(), category: z.string().max(100).optional(), type: z.string().max(100).optional() });
-export const progressSchema = z.object({ sesionesManana: z.array(sessionSchema).max(1000), sesionesTarde: z.array(sessionSchema).max(1000), eventos: z.array(eventSchema).max(2000), scriptUrl: z.string().max(2000) });
+export const focusSchema = z.object({ id:z.string().min(1).max(100), actividad:z.string().trim().min(1).max(500), rutina:z.enum(['manana','tarde']), fecha:z.iso.date(), durationMs:z.number().int().min(60000).max(7200000), elapsedMs:z.number().int().min(0).max(7200000), startedAt:z.number().int().nonnegative().nullable() });
+export const focusLogSchema = focusSchema.pick({id:true,actividad:true,rutina:true,fecha:true}).extend({ segundos:z.number().min(0).max(7200) });
+export type FocusSession = z.infer<typeof focusSchema>;
+export const progressSchema = z.object({ sesionesManana: z.array(sessionSchema).max(1000), sesionesTarde: z.array(sessionSchema).max(1000), eventos: z.array(eventSchema).max(2000), scriptUrl: z.string().max(2000), activeFocus:focusSchema.nullable().optional(), focusLogs:z.array(focusLogSchema).max(10000).optional() });
 export type Session = z.infer<typeof sessionSchema>;
 export type StudyEvent = z.infer<typeof eventSchema>;
 export type Progress = z.infer<typeof progressSchema>;
@@ -17,3 +20,12 @@ export function formatDate(value: string) { return new Date(`${value}T12:00:00`)
 export function validateGoogleEvents(value: unknown): StudyEvent[] { const result=z.object({eventos:z.array(eventSchema).max(2000)}).parse(value); const titles=new Set(result.eventos.map(e=>e.title.trim())); if(result.eventos.length>1 && titles.size===1 && /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(result.eventos[0]?.title.trim() ?? '')) throw new Error('Los eventos repiten una fecha como título. Revisa el script antes de importar.'); return result.eventos; }
 
 export function weekDays(date: Date) { const offset=(date.getDay()+6)%7; return Array.from({length:7},(_,i)=>new Date(date.getFullYear(),date.getMonth(),date.getDate()-offset+i)); }
+
+// Wall-clock deltas keep background tabs accurate; paused time never counts.
+export function focusElapsed(focus:FocusSession, now:number) { return Math.min(focus.durationMs,focus.elapsedMs+(focus.startedAt===null?0:Math.max(0,now-focus.startedAt))); }
+export function finishFocus(progress:Progress, focus:FocusSession, now:number):Progress {
+ const logs=progress.focusLogs??[];
+ const segundos=focusElapsed(focus,now)/1000;
+ return {...progress,activeFocus:null,focusLogs:segundos>0&&!logs.some(log=>log.id===focus.id)?[...logs,{id:focus.id,actividad:focus.actividad,rutina:focus.rutina,fecha:focus.fecha,segundos}]:logs};
+}
+export function focusMinutes(progress:Progress, rutina?:'manana'|'tarde') { return (progress.focusLogs??[]).filter(log=>!rutina||log.rutina===rutina).reduce((sum,log)=>sum+log.segundos/60,0); }

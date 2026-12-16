@@ -6,3 +6,8 @@
 - [ ] Verificación de Google pendiente de la conexión real del usuario.
 
 - [x] Explicar cómo conectar el proyecto con GitHub.
+
+## Temporizador de foco
+- [x] Añadir contador visible con pausa y reanudación.
+- [x] Guardar tiempo real sin duplicados y recuperar contador al recargar.
+- [x] Verificar reglas y funcionamiento en el panel (final automático y manual, recarga y reintento).

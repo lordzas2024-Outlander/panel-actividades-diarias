@@ -34,3 +34,5 @@ use the editor.
 - Keep fixed ZIP reference data and client-safe validation in `src/lib/study.ts`; private persistence runs through `study.functions.ts` and `study.server.ts`, because server capabilities must not enter client bundles.
 - Browser-owned progress uses a server-generated opaque HttpOnly cookie, hashed as the Cloud row key; deny all direct table access, because a no-account experience must not expose other visitors’ activities.
 - Google agenda import is user-initiated and validates every event before replacing the agenda; never contact the original source endpoint automatically.
+- Keep timer wall-clock math and deduplicated focus logs in `study.ts`, and its visible controls in `src/components/FocusTimer.tsx`; save active timer and logs through the existing private progress mutation so reloads preserve study time without overwriting planned activities.
+- Serialize progress mutations and save timer transitions immediately, because an older debounced save must not overwrite a completed focus session.
