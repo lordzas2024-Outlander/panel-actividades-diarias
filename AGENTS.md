@@ -36,3 +36,4 @@ use the editor.
 - Google agenda import is user-initiated and validates every event before replacing the agenda; never contact the original source endpoint automatically.
 - Keep timer wall-clock math and deduplicated focus logs in `study.ts`, and its visible controls in `src/components/FocusTimer.tsx`; save active timer and logs through the existing private progress mutation so reloads preserve study time without overwriting planned activities.
 - Serialize progress mutations and save timer transitions immediately, because an older debounced save must not overwrite a completed focus session.
+- Keep a failed focus completion's original end timestamp until retry succeeds and retry the latest full progress, because recovery must not count extra time or discard pending edits.

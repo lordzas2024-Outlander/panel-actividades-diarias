@@ -11,3 +11,4 @@
 - [x] Añadir contador visible con pausa y reanudación.
 - [x] Guardar tiempo real sin duplicados y recuperar contador al recargar.
 - [x] Verificar reglas y funcionamiento en el panel (final automático y manual, recarga y reintento).
+- [ ] Asegurar reintentos con el tiempo original y un aviso claro de guardado pendiente; verificar fallo y recuperación.
