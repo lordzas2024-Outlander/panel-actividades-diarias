@@ -18,3 +18,7 @@
 
 ## Métricas por actividad
 - [x] Panel visual en «Mi progreso» que suma cronómetro y actividades hechas por actividad, con filtro por mes.
+
+## Calendario conectado
+- [x] Usar la fecha de hoy en el panel, el calendario y al añadir un día.
+- [x] Mostrar las sesiones del panel en el calendario, el mini-calendario y las próximas actividades.

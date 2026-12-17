@@ -60,3 +60,20 @@ export function activityMetrics(progress:Progress, period?:string) {
  return {months,selected,totalMinutes,blocks:inPeriod.length,focusBlocks:inPeriod.filter(e=>e.focus).length,activeDays:new Set(inPeriod.map(e=>e.fecha)).size,activities};
 }
 export function formatDuration(minutes:number) { const total=Math.round(minutes); if(total<1)return minutes>0?'menos de 1 min':'0 min'; const h=Math.floor(total/60),m=total%60; return h?(m?`${h} h ${m} min`:`${h} h`):`${m} min`; }
+
+// The calendar and agenda read planned sessions directly, so they always match the study panel.
+export type Rutina = 'manana'|'tarde';
+export type SessionAgendaItem = { kind:'sesion'; date:string; rutina:Rutina; session:Session; label:string; done:number; total:number; minutes:number; completed:boolean };
+export type AgendaItem = SessionAgendaItem | { kind:'evento'; date:string; event:StudyEvent };
+export function agendaItems(progress:Progress, from?:string):AgendaItem[] {
+ const sessions=(['manana','tarde'] as const).flatMap(rutina=>(rutina==='manana'?progress.sesionesManana:progress.sesionesTarde).map((session):SessionAgendaItem=>{
+  const tasks=getSessionTasks(session);
+  const titles=[...new Set(tasks.map(t=>t.titulo.trim()).filter(Boolean))];
+  return {kind:'sesion',date:session.fecha,rutina,session,label:titles.length?titles.join(' · '):rutina==='manana'?'Estudio de mañana':'Estudio de tarde',done:tasks.filter(t=>t.completado).length,total:tasks.length,minutes:tasks.reduce((sum,t)=>sum+t.minutos,0),completed:isSessionDone(session)};
+ }));
+ // The reference agenda ships a generic morning placeholder; the real session replaces it on that day.
+ const morningDates=new Set(progress.sesionesManana.map(s=>s.fecha));
+ const events=progress.eventos.filter(e=>!(e.category==='Estudio Mañana'&&morningDates.has(e.date))).map((event):AgendaItem=>({kind:'evento',date:event.date,event}));
+ const order=(item:AgendaItem)=>item.kind==='evento'?2:item.rutina==='manana'?0:1;
+ return [...sessions,...events].filter(item=>!from||item.date>=from).sort((a,b)=>a.date.localeCompare(b.date)||order(a)-order(b));
+}

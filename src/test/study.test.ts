@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { totalMinutes, completion, getSessionTasks, isSessionDone, weekDays, dateKey, validateGoogleEvents, activityMetrics, formatDuration, initialProgress, type Progress, type Session } from '@/lib/study';
+import { totalMinutes, completion, getSessionTasks, isSessionDone, weekDays, dateKey, validateGoogleEvents, activityMetrics, formatDuration, agendaItems, initialProgress, type Progress, type Session } from '@/lib/study';
 const sessions: Session[]=[{id:'1',fecha:'2026-12-16',dia:'Miércoles',actividad:'Gramática',minutos:60,completado:true},{id:'2',fecha:'2026-12-19',dia:'Sábado',actividad:'Lectura',minutos:90,completado:false}];
 describe('Source study rules',()=>{
  it('starts a calendar week on Monday and ends on Sunday',()=>expect(weekDays(new Date('2026-12-16T12:00:00')).map(dateKey)).toEqual(['2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18','2026-12-19','2026-12-20']));
@@ -47,4 +47,18 @@ describe('Activity metrics',()=>{
  });
  it('counts active days and timer blocks across the whole history',()=>expect(activityMetrics(base)).toMatchObject({activeDays:3,blocks:5,focusBlocks:2}));
  it('shows time as hours and minutes',()=>{expect(formatDuration(372)).toBe('6 h 12 min');expect(formatDuration(45)).toBe('45 min');expect(formatDuration(120)).toBe('2 h');});
+});
+
+describe('calendar agenda linked to study sessions',()=>{
+ const plan: Progress={scriptUrl:'',
+  sesionesManana:[{id:'m1',fecha:'2026-12-19',dia:'Sábado',actividad:'',minutos:60,completado:false,tareas:[{id:'a',titulo:'Listening',minutos:30,completado:true},{id:'b',titulo:'Writing',minutos:45,completado:false}]}],
+  sesionesTarde:[{id:'t1',fecha:'2026-12-19',dia:'Sábado',actividad:'Gramática B2',minutos:60,completado:true},{id:'t2',fecha:'2026-12-17',dia:'Jueves',actividad:'',minutos:60,completado:false}],
+  eventos:[{date:'2026-12-19',title:'Pilates 12-13',category:'Bienestar'},{date:'2026-12-19',title:'12:00-14:00 Estudio Mañana (actividad editable)',category:'Estudio Mañana'},{date:'2026-12-20',title:'12:00-14:00 Estudio Mañana (actividad editable)',category:'Estudio Mañana'}]};
+ const day=(date:string)=>agendaItems(plan).filter(i=>i.date===date);
+ it('shows the panel sessions of a day before its agenda events, morning first',()=>expect(day('2026-12-19').map(i=>i.kind==='sesion'?i.rutina:i.event.title)).toEqual(['manana','tarde','Pilates 12-13']));
+ it('describes each session with its activities, progress and planned time',()=>expect(day('2026-12-19')[0]).toMatchObject({label:'Listening · Writing',done:1,total:2,minutes:75,completed:false}));
+ it('marks a session as done when all its activities are done',()=>expect(day('2026-12-19')[1]).toMatchObject({label:'Gramática B2',completed:true}));
+ it('names a session without activities after its routine',()=>expect(day('2026-12-17')[0]).toMatchObject({label:'Estudio de tarde'}));
+ it('keeps the generic morning placeholder only on days without a real morning session',()=>expect(day('2026-12-20').map(i=>i.kind)).toEqual(['evento']));
+ it('lists what comes from a given day onwards in date order',()=>expect(agendaItems(plan,'2026-12-18').map(i=>i.date)).toEqual(['2026-12-19','2026-12-19','2026-12-19','2026-12-20']));
 });
