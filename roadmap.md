@@ -15,3 +15,6 @@
 
 ## Múltiples actividades por día
 - [x] Permitir añadir, editar, completar y eliminar varias tareas por día manteniendo compatibilidad con sesiones anteriores.
+
+## Métricas por actividad
+- [x] Panel visual en «Mi progreso» que suma cronómetro y actividades hechas por actividad, con filtro por mes.

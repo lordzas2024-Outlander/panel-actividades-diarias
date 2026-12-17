@@ -33,3 +33,30 @@ export function finishFocus(progress:Progress, focus:FocusSession, now:number):P
  return {...progress,activeFocus:null,focusLogs:segundos>0&&!logs.some(log=>log.id===focus.id)?[...logs,{id:focus.id,actividad:focus.actividad,rutina:focus.rutina,fecha:focus.fecha,segundos}]:logs};
 }
 export function focusMinutes(progress:Progress, rutina?:'manana'|'tarde') { return (progress.focusLogs??[]).filter(log=>!rutina||log.rutina===rutina).reduce((sum,log)=>sum+log.segundos/60,0); }
+
+// Activity metrics merge timer logs and completed panel tasks under one name, ignoring case, accents and extra spaces.
+export type ActivityMetric = { key:string; name:string; minutes:number; focusMinutes:number; taskMinutes:number; blocks:number; percent:number };
+export function activityKey(name:string) { return name.trim().replace(/\s+/g,' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+export function activityMetrics(progress:Progress, period?:string) {
+ const entries=[
+  ...[...progress.sesionesManana,...progress.sesionesTarde].flatMap(s=>getSessionTasks(s).filter(t=>t.completado&&t.minutos>0).map(t=>({name:t.titulo,fecha:s.fecha,minutes:t.minutos,focus:false}))),
+  ...(progress.focusLogs??[]).filter(log=>log.segundos>0).map(log=>({name:log.actividad,fecha:log.fecha,minutes:log.segundos/60,focus:true})),
+ ];
+ const months=[...new Set(entries.map(e=>e.fecha.slice(0,7)))].sort().reverse();
+ const selected=period&&months.includes(period)?period:null;
+ const inPeriod=selected?entries.filter(e=>e.fecha.startsWith(selected)):entries;
+ const groups=new Map<string,ActivityMetric>();
+ for(const entry of inPeriod){
+  const clean=entry.name.trim().replace(/\s+/g,' ');
+  const key=activityKey(clean)||'sin-nombre';
+  const group=groups.get(key)??{key,name:clean?clean.charAt(0).toUpperCase()+clean.slice(1):'Sin nombre',minutes:0,focusMinutes:0,taskMinutes:0,blocks:0,percent:0};
+  group.minutes+=entry.minutes;
+  if(entry.focus)group.focusMinutes+=entry.minutes;else group.taskMinutes+=entry.minutes;
+  group.blocks+=1;
+  groups.set(key,group);
+ }
+ const totalMinutes=inPeriod.reduce((sum,e)=>sum+e.minutes,0);
+ const activities=[...groups.values()].map(a=>({...a,percent:totalMinutes?Math.round(a.minutes/totalMinutes*100):0})).sort((a,b)=>b.minutes-a.minutes||a.name.localeCompare(b.name,'es'));
+ return {months,selected,totalMinutes,blocks:inPeriod.length,focusBlocks:inPeriod.filter(e=>e.focus).length,activeDays:new Set(inPeriod.map(e=>e.fecha)).size,activities};
+}
+export function formatDuration(minutes:number) { const total=Math.round(minutes); if(total<1)return minutes>0?'menos de 1 min':'0 min'; const h=Math.floor(total/60),m=total%60; return h?(m?`${h} h ${m} min`:`${h} h`):`${m} min`; }
