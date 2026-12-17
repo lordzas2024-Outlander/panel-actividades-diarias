@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Clock3, Play, Pause, Check } from 'lucide-react';
-import { dateKey, focusElapsed, type FocusSession, type Progress } from '@/lib/study';
+import { dateKey, focusElapsed, getSessionTasks, type FocusSession, type Progress } from '@/lib/study';
 
 type Props={progress:Progress; rutina:'manana'|'tarde'; disabled:boolean; saving:boolean; onChange:(focus:FocusSession|null)=>Promise<void>; onFinish:(focus:FocusSession,now:number)=>Promise<void>; onRetry:()=>Promise<void>};
 export function FocusTimer({progress,rutina,disabled,saving,onChange,onFinish,onRetry}:Props) {
@@ -38,7 +38,7 @@ export function FocusTimer({progress,rutina,disabled,saving,onChange,onFinish,on
  useEffect(()=>{if(focus&&focus.startedAt!==null&&elapsed>=focus.durationMs&&!saving)void finish(focus,Date.now());},[focus,elapsed,saving]);
  async function change(next:FocusSession|null) {setMessage('');setError(false);try{await onChange(next);}catch{setError(true);setMessage('No se pudo guardar el contador. Pulsa Reintentar guardado antes de salir.');}}
  function start() {if(!actividad.trim()){activityInput.current?.focus();return;}finishing.current=null;const time=Date.now();setNow(time);void change({id:crypto.randomUUID(),actividad:actividad.trim(),rutina:destination,fecha:dateKey(new Date(time)),durationMs:minutes*60000,elapsedMs:0,startedAt:time});}
- const options=Array.from(new Set(['Listening','Writing','Gramática B2','Lectura','Vocabulario',...progress.sesionesManana.map(s=>s.actividad),...progress.sesionesTarde.map(s=>s.actividad),...(progress.focusLogs??[]).map(s=>s.actividad)])).filter(Boolean);
+ const options=Array.from(new Set(['Listening','Writing','Gramática B2','Lectura','Vocabulario',...progress.sesionesManana.flatMap(s=>getSessionTasks(s).map(t=>t.titulo)),...progress.sesionesTarde.flatMap(s=>getSessionTasks(s).map(t=>t.titulo)),...(progress.focusLogs??[]).map(s=>s.actividad)])).filter(Boolean);
  return <section className="focus-timer-card" aria-labelledby="focus-title">
   <div className="focus-timer-heading"><span className="stat-icon green"><Clock3 size={22}/></span><div><h2 id="focus-title">Tu momento de foco</h2><p>{focus?'Tu contador se recupera al volver al panel.':'Elige una actividad. Nosotros contamos el tiempo.'}</p></div><span className="focus-badge">GUARDADO AUTOMÁTICO</span></div>
   <div className="focus-timer-layout"><div className="focus-clock" role="timer" aria-label="Tiempo restante" style={{background:`conic-gradient(var(--primary) ${focus?elapsed/focus.durationMs*100:0}%,var(--secondary) 0)`}}><div><strong>{clock}</strong><span>{focus?(focus.startedAt===null?'En pausa':'Enfoque en marcha'):'Minutos para ti'}</span></div></div>

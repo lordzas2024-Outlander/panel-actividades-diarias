@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import original from '@/data/datos-estudio.json';
-export const sessionSchema = z.object({ id: z.string().min(1).max(100), fecha: z.iso.date(), dia: z.string().max(20), actividad: z.string().max(500), minutos: z.number().int().min(0).max(120), completado: z.boolean() });
+export const studyTaskSchema = z.object({ id: z.string().min(1).max(100), titulo: z.string().max(500), minutos: z.number().int().min(0).max(240), completado: z.boolean() });
+export type StudyTask = z.infer<typeof studyTaskSchema>;
+export const sessionSchema = z.object({ id: z.string().min(1).max(100), fecha: z.iso.date(), dia: z.string().max(20), actividad: z.string().max(500), minutos: z.number().int().min(0).max(120), completado: z.boolean(), tareas: z.array(studyTaskSchema).max(50).optional() });
 export const eventSchema = z.object({ date: z.iso.date(), title: z.string().max(500), month: z.string().max(30).optional(), day: z.string().max(30).optional(), category: z.string().max(100).optional(), type: z.string().max(100).optional() });
 export const focusSchema = z.object({ id:z.string().min(1).max(100), actividad:z.string().trim().min(1).max(500), rutina:z.enum(['manana','tarde']), fecha:z.iso.date(), durationMs:z.number().int().min(60000).max(7200000), elapsedMs:z.number().int().min(0).max(7200000), startedAt:z.number().int().nonnegative().nullable() });
 export const focusLogSchema = focusSchema.pick({id:true,actividad:true,rutina:true,fecha:true}).extend({ segundos:z.number().min(0).max(7200) });
@@ -12,8 +14,10 @@ export type Progress = z.infer<typeof progressSchema>;
 export const config = original.configuracionManana;
 // The active application uses ten evening fallback sessions, not the unused older data format.
 export const initialProgress: Progress = { sesionesManana: original.sesionesMananaIniciales, sesionesTarde: ['2026-12-16','2026-12-17','2026-12-18','2026-12-19','2026-12-22','2026-12-24','2026-12-25','2026-12-26','2026-12-29','2026-12-31'].map((fecha, i) => ({ id: `t-${i+1}`, fecha, dia: new Date(`${fecha}T12:00:00`).toLocaleDateString('es-ES', { weekday:'long' }).replace(/^./, c => c.toUpperCase()), actividad:'', minutos:60, completado:false })), eventos: original.eventosIniciales, scriptUrl: '' };
-export function totalMinutes(sessions: Session[]) { return sessions.reduce((total,s) => total + (s.completado ? s.minutos : 0), 0); }
-export function completion(sessions: Session[]) { return sessions.length ? Math.round(sessions.filter(s => s.completado).length / sessions.length * 100) : 0; }
+export function getSessionTasks(s: Session): StudyTask[] { return s.tareas && s.tareas.length > 0 ? s.tareas : [{ id: `${s.id}-1`, titulo: s.actividad, minutos: s.minutos, completado: s.completado }]; }
+export function isSessionDone(s: Session): boolean { const tasks = getSessionTasks(s); return tasks.length > 0 && tasks.every(t => t.completado); }
+export function totalMinutes(sessions: Session[]) { return sessions.reduce((total, s) => total + getSessionTasks(s).reduce((sum, t) => sum + (t.completado ? t.minutos : 0), 0), 0); }
+export function completion(sessions: Session[]) { return sessions.length ? Math.round(sessions.filter(isSessionDone).length / sessions.length * 100) : 0; }
 export function dateKey(date: Date) { return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`; }
 export function monthDays(date: Date) { const first = new Date(date.getFullYear(),date.getMonth(),1); const offset = (first.getDay()+6)%7; return Array.from({length:42},(_,i)=> new Date(date.getFullYear(),date.getMonth(),1-offset+i)); }
 export function formatDate(value: string) { return new Date(`${value}T12:00:00`).toLocaleDateString('es-ES',{day:'2-digit',month:'short'}).replace('.',''); }
